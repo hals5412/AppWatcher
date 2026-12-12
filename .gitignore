@@ -12,3 +12,6 @@ publish/
 *.db
 *.db-shm
 *.db-wal
+
+# 手元だけで保持するレビュー
+docs/code-review-report.md

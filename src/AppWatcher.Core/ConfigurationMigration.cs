@@ -62,6 +62,10 @@ internal static class ConfigurationMigrator
             JsonDefaults.Options)
             ?? throw new InvalidDataException("Configuration file is empty.");
 
+        // 移行処理はapplicationsやglobalがnullでない前提で書かれているため、
+        // 手で編集されたnullや空要素は移行の前に補っておく。
+        NormalizeCurrent(configuration);
+
         var version = sourceVersion;
         while (version < ConfigurationSchema.CurrentVersion)
         {
@@ -136,6 +140,7 @@ internal static class ConfigurationMigrator
     private static void NormalizeCurrent(AppWatcherConfiguration configuration)
     {
         configuration.Applications ??= [];
+        configuration.Applications.RemoveAll(application => application is null);
         configuration.Global ??= new GlobalSettings();
         configuration.Global.DashboardColumns ??= [];
         configuration.Global.EventDatabaseMaxMegabytes = Math.Max(10, configuration.Global.EventDatabaseMaxMegabytes);

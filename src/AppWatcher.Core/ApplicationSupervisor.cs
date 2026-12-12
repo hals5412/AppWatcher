@@ -269,13 +269,25 @@ public sealed class ApplicationSupervisor : IAsyncDisposable
         try
         {
             ThrowIfDisposed();
+            // 再起動できなかったときは、手動停止中の扱いを残さず元の監視状態へ戻す。
+            var previousIntentionalStop = _intentionalStop;
             _intentionalStop = true;
-            await StopProcessLockedAsync(reason, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await StopProcessLockedAsync(reason, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                _intentionalStop = previousIntentionalStop;
+                throw;
+            }
             if (_process is not null && !HasExited(_process))
             {
+                _intentionalStop = previousIntentionalStop;
                 SetState(AppRuntimeState.Failed, "ProcessStopFailed", reason);
                 throw new InvalidOperationException("Target is still running. Restart was not performed.");
             }
+            StopHangMonitor();
             DetachCurrentProcess();
             _intentionalStop = false;
             SetState(AppRuntimeState.Restarting, "ManualRestart", reason);

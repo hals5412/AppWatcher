@@ -339,7 +339,7 @@ internal sealed class MainForm : Form
             try
             {
                 AppPaths.EnsureDataDirectory();
-                new AppWatcher.Core.FallbackLog(AppPaths.FallbackLog).WriteAsync($"{DateTimeOffset.UtcNow:O}`tWarning`tDashboardColumnLayoutSaveFailed`t{ex}{Environment.NewLine}").GetAwaiter().GetResult();
+                new AppWatcher.Core.FallbackLog(AppPaths.FallbackLog).WriteAsync($"{DateTimeOffset.UtcNow:O}\tWarning\tDashboardColumnLayoutSaveFailed\t{ex}").GetAwaiter().GetResult();
             }
             catch
             {
@@ -480,7 +480,7 @@ internal sealed class MainForm : Form
         }
 
         UpdateCommandAvailability();
-        _rowContextMenu.Show(_grid, e.Location);
+        _rowContextMenu.Show(Cursor.Position);
     }
 
     private Control BuildBottomPanel()

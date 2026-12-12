@@ -67,6 +67,25 @@ public sealed class ApplicationSupervisorTests
     }
 
     [Fact]
+    public async Task FailedRestartDoesNotLeaveAutomaticRestartSuppressed()
+    {
+        var clock = new TestClock(); var runtime = new FakeRuntime(clock);
+        await using var supervisor = new ApplicationSupervisor(TestWait.Definition(), runtime, new MemoryEvents(), () => false, () => false, clock);
+        await supervisor.InitializeAsync(TestContext.Current.CancellationToken);
+        runtime.Processes[0].KillFails = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => supervisor.RestartAsync(cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(AppRuntimeState.Failed, supervisor.Snapshot().State);
+
+        // 再起動に失敗しても手動停止中にはならず、その後の終了では自動再起動される。
+        runtime.Processes[0].Exit(1);
+        await TestWait.UntilAsync(() => supervisor.Snapshot().State == AppRuntimeState.Restarting && clock.ActiveTimers > 0);
+        clock.Advance(TimeSpan.FromSeconds(6));
+        await TestWait.UntilAsync(() => runtime.Launches == 2);
+    }
+
+    [Fact]
     public async Task ManualStopSurvivesPauseResumeAndDefinitionUpdate()
     {
         var clock = new TestClock(); var runtime = new FakeRuntime(clock); var definition = TestWait.Definition();

@@ -189,6 +189,30 @@ public sealed class ConfigServiceTests
         Assert.Equal(HangAction.LogOnly, loaded.Applications.Single(a => a.Name == "Ignores").HangAction);
     }
 
+    [Theory]
+    [InlineData(1, "null")]
+    [InlineData(2, "null")]
+    [InlineData(3, "null")]
+    [InlineData(2, "[null]")]
+    [InlineData(3, "[null]")]
+    public async Task LoadToleratesNullApplicationsDuringMigration(int schemaVersion, string applicationsJson)
+    {
+        using var temp = new TempDirectory();
+        var service = new ConfigService(temp.Path);
+
+        // 手で編集された設定の null を、移行処理の例外で起動不能にしない。
+        var json = $$"""
+            { "schemaVersion": {{schemaVersion}}, "global": null, "applications": {{applicationsJson}} }
+            """;
+        await File.WriteAllTextAsync(Path.Combine(temp.Path, "config.json"), json, TestContext.Current.CancellationToken);
+
+        var loaded = await service.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ConfigurationSchema.CurrentVersion, loaded.SchemaVersion);
+        Assert.NotNull(loaded.Global);
+        Assert.Empty(loaded.Applications);
+    }
+
     [Fact]
     public async Task LoadKeepsExplicitHangActionInCurrentSchema()
     {

@@ -8,6 +8,15 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // UIの未処理例外もAgent・Elevatedと同じくfallbackログへ残す。
+        CrashLogging.Install("UI");
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+        {
+            CrashLogging.Write("UI", "ThreadException", e.Exception);
+            MessageBox.Show(e.Exception.Message, "AppWatcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        };
+
         AppPaths.EnsureDataDirectory();
         var configService = new ConfigService();
         var config = configService.LoadAsync().GetAwaiter().GetResult();

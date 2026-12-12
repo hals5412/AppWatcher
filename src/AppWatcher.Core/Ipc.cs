@@ -155,7 +155,7 @@ public sealed class SupervisorPipeServer : IAsyncDisposable
         try
         {
             AppPaths.EnsureDataDirectory();
-            new AppWatcher.Core.FallbackLog(AppPaths.FallbackLog).WriteAsync($"{DateTimeOffset.UtcNow:O}`tError`tPipeServerFailure`tPipe={_pipeName}`t{ex}{Environment.NewLine}").GetAwaiter().GetResult();
+            new AppWatcher.Core.FallbackLog(AppPaths.FallbackLog).WriteAsync($"{DateTimeOffset.UtcNow:O}\tError\tPipeServerFailure\tPipe={_pipeName}\t{ex}").GetAwaiter().GetResult();
         }
         catch
         {
