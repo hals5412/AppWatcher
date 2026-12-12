@@ -199,7 +199,7 @@ Host status shows Agent / Elevated PID, uptime and working set.
 
 The dashboard refreshes every `global.uiRefreshSeconds` seconds (1–60, default 2) and does not query the hosts while minimized. The configuration file is re-read only when its timestamp or size changes.
 
-The tray icon summarizes applications from both hosts. When administrator applications are configured and the Elevated helper cannot be reached, the tray reports a problem. Unless `global.showNotifications` is `false`, the tray shows a notification when an application is automatically restarted, enters Backoff, becomes unresponsive, fails to start or stop, or when the Elevated helper stops responding.
+The tray icon summarizes applications from both hosts. When administrator applications are configured and the Elevated helper cannot be reached, the tray reports a problem. Unless `global.showNotifications` is `false`, the tray shows a notification when an application is automatically restarted, enters Backoff, becomes unresponsive, fails to start or stop, or when the Elevated helper stops responding. The helper notification requires two consecutive failed status checks (about 5 seconds) after the helper had been reachable, so the brief gap while AppWatcher is stopped or restarted (the Elevated helper stops first) and single slow responses are not reported.
 
 ## 11. Shutdown behavior
 

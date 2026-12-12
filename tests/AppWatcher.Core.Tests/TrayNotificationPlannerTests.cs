@@ -52,15 +52,37 @@ public sealed class TrayNotificationPlannerTests
         Assert.Empty(TrayNotificationPlanner.Diff(Map(Snapshot(AppRuntimeState.Healthy, restarts: 5)), [Snapshot(AppRuntimeState.Healthy, restarts: 0)]));
     }
 
-    [Theory]
-    [InlineData(true, false, true, true)]
-    [InlineData(null, false, true, false)]
-    [InlineData(false, false, true, false)]
-    [InlineData(true, true, true, false)]
-    [InlineData(true, false, false, false)]
-    public void HelperOfflineIsReportedOnlyOnTransition(bool? wasOnline, bool isOnline, bool required, bool expected)
+    [Fact]
+    public void HelperOfflineIsReportedOnlyAfterConsecutiveMisses()
     {
-        Assert.Equal(expected, TrayNotificationPlanner.HelperWentOffline(wasOnline, isOnline, required));
+        var tracker = new HelperOfflineTracker();
+        Assert.False(tracker.Observe(isOnline: true, helperRequired: true));
+        // 1回だけの失敗（停止・再起動の途中や一瞬の遅れ）では通知しない。
+        Assert.False(tracker.Observe(isOnline: false, helperRequired: true));
+        Assert.False(tracker.Observe(isOnline: true, helperRequired: true));
+        Assert.False(tracker.Observe(isOnline: false, helperRequired: true));
+        // 続けて応答がなければ1回だけ通知する。
+        Assert.True(tracker.Observe(isOnline: false, helperRequired: true));
+        Assert.False(tracker.Observe(isOnline: false, helperRequired: true));
+        Assert.False(tracker.Observe(isOnline: false, helperRequired: true));
+        // 再びつながったあとに切れたら、また通知する。
+        Assert.False(tracker.Observe(isOnline: true, helperRequired: true));
+        Assert.False(tracker.Observe(isOnline: false, helperRequired: true));
+        Assert.True(tracker.Observe(isOnline: false, helperRequired: true));
+    }
+
+    [Fact]
+    public void HelperOfflineIsNotReportedBeforeFirstConnectionOrWhenNotRequired()
+    {
+        var neverOnline = new HelperOfflineTracker();
+        Assert.False(neverOnline.Observe(isOnline: false, helperRequired: true));
+        Assert.False(neverOnline.Observe(isOnline: false, helperRequired: true));
+        Assert.False(neverOnline.Observe(isOnline: false, helperRequired: true));
+
+        var notRequired = new HelperOfflineTracker();
+        Assert.False(notRequired.Observe(isOnline: true, helperRequired: false));
+        Assert.False(notRequired.Observe(isOnline: false, helperRequired: false));
+        Assert.False(notRequired.Observe(isOnline: false, helperRequired: false));
     }
 
     private static Dictionary<Guid, ApplicationSnapshot> Map(ApplicationSnapshot snapshot) => new() { [snapshot.Id] = snapshot };

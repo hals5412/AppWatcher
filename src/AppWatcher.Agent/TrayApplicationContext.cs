@@ -17,6 +17,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private (DateTime LastWriteUtc, long Length) _configStamp;
     private Dictionary<Guid, ApplicationSnapshot>? _previousApps;
     private bool? _helperWasOnline;
+    private readonly HelperOfflineTracker _helperOffline = new();
     private bool _updating;
     private bool _exiting;
 
@@ -121,7 +122,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             var helperOffline = helperRequired && admin is null;
 
             var notifications = TrayNotificationPlanner.Diff(_previousApps, apps).ToList();
-            if (adminQueried && TrayNotificationPlanner.HelperWentOffline(_helperWasOnline, admin is not null, helperRequired))
+            if (adminQueried && _helperOffline.Observe(admin is not null, helperRequired))
             {
                 notifications.Add(new TrayNotification(TrayNotificationKind.HelperOffline));
             }

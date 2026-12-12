@@ -44,6 +44,31 @@ public static class TrayNotificationPlanner
         return notifications;
     }
 
-    public static bool HelperWentOffline(bool? wasOnline, bool isOnline, bool helperRequired) =>
-        helperRequired && wasOnline == true && !isOnline;
+}
+
+// 管理者Helperの切断は、つながっていた状態から連続して応答がなかったときだけ通知する。
+// AppWatcherの停止・再起動の途中（Elevatedが先に止まる）や一瞬の遅れでは知らせない。
+public sealed class HelperOfflineTracker(int requiredMisses = 2)
+{
+    private bool _wasOnline;
+    private int _misses;
+
+    public bool Observe(bool isOnline, bool helperRequired)
+    {
+        if (isOnline)
+        {
+            _wasOnline = true;
+            _misses = 0;
+            return false;
+        }
+
+        if (!_wasOnline) return false;
+        _misses++;
+        if (_misses < Math.Max(1, requiredMisses) || !helperRequired) return false;
+
+        // 通知は1回だけ。再びつながるまで繰り返さない。
+        _wasOnline = false;
+        _misses = 0;
+        return true;
+    }
 }
